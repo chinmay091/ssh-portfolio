@@ -1,0 +1,45 @@
+# systemd unit for bare-metal deployment (alternative to Docker).
+#
+#   1. Build:  CGO_ENABLED=0 go build -o /opt/ssh-portfolio/ssh-portfolio ./cmd/server
+#   2. Data:   cp data/profile.json /opt/ssh-portfolio/data/profile.json
+#   3. Env:    cp .env.example /etc/ssh-portfolio/ssh-portfolio.env  (then edit; use SSH_PORT=22)
+#   4. Install:
+#        useradd -r -s /usr/sbin/nologin ssh-portfolio  (or reuse the "chinmay" service user)
+#        cp deployments/ssh-portfolio.service /etc/systemd/system/
+#        systemctl daemon-reload && systemctl enable --now ssh-portfolio
+
+[Unit]
+Description=SSH portfolio server (interactive terminal portfolio on port 22)
+Documentation=https://github.com/chinmay091/ssh-portfolio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=chinmay
+Group=chinmay
+WorkingDirectory=/opt/ssh-portfolio
+EnvironmentFile=/etc/ssh-portfolio/ssh-portfolio.env
+ExecStart=/opt/ssh-portfolio/ssh-portfolio
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=4096
+
+# Hardening — the app only needs to read its own data dir (host key)
+# and bind configured ports.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+ReadWritePaths=/opt/ssh-portfolio/data
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,255 @@
+{
+  "meta": {
+    "site_url": "https://chinmay091.github.io",
+    "version": "1.1.0",
+    "updated": "2026-12-12"
+  },
+  "profile": {
+    "name": "CHINMAY SHINDE",
+    "role": "Backend Software Engineer",
+    "summary": "Backend Software Engineer experienced in developing scalable, event-driven systems, serverless workflows, and asynchronous data pipelines. Skilled in distributed systems, API design, database optimization, and applied AI, including LLM-powered automation and RAG pipelines.",
+    "location": "Mumbai, India",
+    "availability": "OPEN_TO_WORK",
+    "resume": "Chinmay_Shinde_Resume.pdf",
+    "contact": {
+      "phone": "+91 8291597419",
+      "email": "chinmays0910@gmail.com",
+      "linkedin": "https://linkedin.com/in/chinmayshinde",
+      "github": "https://github.com/chinmay091"
+    }
+  },
+  "metrics": [
+    { "value": "<100ms", "label": "Rule-Evaluation Compiler" },
+    { "value": "10,000+", "label": "Daily Webhook Events" },
+    { "value": "sub-30ms", "label": "Hybrid RAG Retrieval (100k+ chunks)" },
+    { "value": "250", "label": "Automated Ingestion Tests" }
+  ],
+  "experience": [
+    {
+      "company": "Prodyt",
+      "role": "Software Development Engineer - Backend (Freelance)",
+      "location": "Remote, India",
+      "dates": "May 2026 – Aug 2026",
+      "points": [
+        "Engineered an event-driven workflow orchestration engine with a rule-evaluation compiler executing conditional logic in under 100 ms, implementing session version pinning, idempotent execution, and intent-based interrupt handling.",
+        "Built a multi-tenant partner integration service handling 10,000+ daily webhook dispatch events, designing DynamoDB schemas and zero-downtime GSI migrations to enforce tenant isolation.",
+        "Migrated subscription billing logic from frontend to a DynamoDB-backed system, integrating Meta Wallet payment sequencing for credit-line billing."
+      ]
+    },
+    {
+      "company": "Lorien Finance",
+      "role": "Software Development Engineer I",
+      "location": "Mumbai, India",
+      "dates": "Jul 2025 – Nov 2025",
+      "points": [
+        "Automated lead processing using a Gemini 2.5 Flash intent-classification pipeline and n8n workflows, reducing manual lead processing time from 24 hours to under 10 minutes by parsing call transcripts and updating CRM lead statuses.",
+        "Developed 12+ REST APIs for multi-stage approval workflows, implementing Sequelize transactions for ACID compliance, middleware validation, and PostgreSQL indexes for query optimization.",
+        "Built automated web-scraping workflows using Puppeteer and Playwright across 4 international university markets (US, UK, Germany, and Australia), extracting and structuring university data for the Odyssey product."
+      ]
+    },
+    {
+      "company": "Prodigy Infotech",
+      "role": "Machine Learning Intern",
+      "location": "Mumbai, India",
+      "dates": "Jun 2024 – Jul 2024",
+      "points": [
+        "Analyzed customer records via EDA and feature engineering to build classification models identifying behavioral trends.",
+        "Built reproducible end-to-end ML training and evaluation notebooks with documented benchmarks."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "slug": "knowledge-platform",
+      "name": "Knowledge Platform: AI-Powered RAG System",
+      "description": "Agentic RAG platform with source citations over a 100k+ chunk document corpus.",
+      "repo": "https://github.com/chinmay091/AI-powered-knowledge-platform",
+      "stack": [
+        "Python",
+        "Django REST",
+        "Gemini 2.5 Flash",
+        "Qdrant",
+        "PostgreSQL",
+        "Celery",
+        "MinIO"
+      ],
+      "metrics": [
+        "Hybrid retrieval: Qdrant vector (~25ms) + PostgreSQL FTS (~6ms) fused via Reciprocal Rank Fusion — sub-30ms across 100k+ chunks",
+        "5-stage async Celery ingestion pipeline: 1,100+ embeddings/sec and 5.4 files/sec across Docx, PDF, CSV",
+        "Agentic answers with source citations"
+      ],
+      "architecture": [
+        "Client ──▶ Django REST ──▶ Gemini 2.5 Flash agent",
+        "                        │",
+        "                        ▼",
+        "   Hybrid retrieval: Qdrant vectors (~25ms) ┐",
+        "                    Postgres FTS  (~6ms)    ┴▶ RRF fusion",
+        "                                                    │",
+        "   Celery 5-stage ingest: parse ─▶ chunk ─▶ embed ─▶ upsert",
+        "                                                    │",
+        "                                                    ▼",
+        "                            MinIO (files) · Qdrant (vectors) · Postgres (metadata)"
+      ]
+    },
+    {
+      "slug": "symlinks",
+      "name": "Symlinks",
+      "description": "Concurrent file-automation engine monitoring directories and routing files via extension, glob, regex, and size rules.",
+      "repo": "https://github.com/chinmay091/Symlinks",
+      "stack": ["Go", "SQLite", "WebSockets", "REST APIs", "Windows Services"],
+      "metrics": [
+        "18 MB standalone Windows executable",
+        "4-stage Go channel pipeline with SHA-256 verification",
+        "4 conflict-resolution modes + dry-run execution",
+        "SQLite audit logging, hot config reloads, Windows Service lifecycle management"
+      ],
+      "architecture": [
+        "fsnotify watcher (debounced, recursive) ─▶ chan[FileEvent]",
+        "        │",
+        "        ▼",
+        "  4-stage channel pipeline: Match ─▶ Transform ─▶ Execute ─▶ Notify",
+        "                                              │",
+        "                                              ▼",
+        "        Execute: move / copy+SHA-256 verify / compress",
+        "        4 conflict modes: rename · overwrite · skip · keep_newest",
+        "        │",
+        "        ├──▶ SQLite audit log · REST APIs · live WebSocket dashboard",
+        "        └──▶ Windows Service (install/start/stop) · hot reload · dry-run"
+      ]
+    },
+    {
+      "slug": "viaggio",
+      "name": "Viaggio — Geospatial Discovery & Data Ingestion Platform",
+      "description": "Geospatial discovery backend built on PostGIS spatial queries and Uber H3 hex indexing, with retry-safe idempotent ingestion.",
+      "repo": "https://github.com/chinmay091/Viaggio",
+      "stack": ["Python", "Django", "PostGIS", "Redis", "Uber H3", "Docker"],
+      "metrics": [
+        "Index-validated for 100K+ places; 5K-row scale-tested upserts",
+        "Retry-safe idempotent pipelines for place, weather, and air-quality data",
+        "250 automated tests covering concurrency and duplicate execution"
+      ],
+      "architecture": [
+        "Ingest workers: places · weather · air-quality",
+        "        │  (retry-safe, idempotent upserts)",
+        "        ▼",
+        "   Postgres + PostGIS ─▶ H3 hex index (Uber H3) ─▶ Redis cache",
+        "        │",
+        "        ▼",
+        "   Django discovery APIs (spatial + hex-grid queries)",
+        "        │",
+        "        ▼",
+        "   Docker service · 250 automated tests (concurrency, dupes)"
+      ]
+    },
+    {
+      "slug": "expenseease",
+      "name": "ExpenseEase — AI Personal Finance Assistant",
+      "description": "Personal finance platform unifying SMS, Gmail, and OCR receipt scans into automated budgets using ML.",
+      "repo": "https://github.com/chinmay091/ExpenseEase",
+      "stack": [
+        "React Native",
+        "Node.js",
+        "Express",
+        "PostgreSQL",
+        "Redis",
+        "BullMQ",
+        "ONNX",
+        "DistilBERT"
+      ],
+      "metrics": [
+        "SMS + Gmail API ingestion and Tesseract.js OCR receipt scans with same-day duplicate detection",
+        "Automated budgets from 6-month historical trends using EWMA and volatility buffers",
+        "JWT token rotation, Redis caching, async BullMQ workers, PostgreSQL connection pooling"
+      ],
+      "architecture": [
+        "React Native app ─▶ Node.js / Express APIs (JWT rotation)",
+        "                        │",
+        "                        ▼",
+        "   Sources: SMS · Gmail · OCR receipts ─▶ BullMQ workers",
+        "                        │",
+        "                        ▼",
+        "   dedupe (same-day) ─▶ DistilBERT/ONNX categorize ─▶ budgets (EWMA + volatility)",
+        "                        │",
+        "                        ▼",
+        "              PostgreSQL (pooled) + Redis cache"
+      ]
+    }
+  ],
+
+  "skills": [
+    {
+      "group": "Languages",
+      "items": ["JavaScript", "Python", "Go", "SQL"]
+    },
+    {
+      "group": "Backend & Frameworks",
+      "items": ["Node.js", "Express.js", "Django REST Framework"]
+    },
+    {
+      "group": "Architecture & APIs",
+      "items": [
+        "REST APIs",
+        "Microservices",
+        "Event-Driven Architecture",
+        "Serverless Architecture",
+        "WebSockets",
+        "JWT"
+      ]
+    },
+    {
+      "group": "Databases & Messaging",
+      "items": [
+        "PostgreSQL",
+        "PostGIS",
+        "DynamoDB",
+        "Redis",
+        "SQLite",
+        "Qdrant",
+        "Celery",
+        "BullMQ"
+      ]
+    },
+    {
+      "group": "Cloud & DevOps",
+      "items": [
+        "AWS (Lambda, SQS, S3, API Gateway, DynamoDB, Step Functions, CloudWatch)",
+        "Docker",
+        "Git",
+        "GitHub Actions",
+        "MinIO"
+      ]
+    },
+    {
+      "group": "AI/ML & Automation",
+      "items": [
+        "RAG",
+        "Gemini",
+        "OpenAI APIs",
+        "LangChain",
+        "SentenceTransformers",
+        "ONNX",
+        "DistilBERT",
+        "Semantic Search",
+        "n8n",
+        "Puppeteer",
+        "Playwright"
+      ]
+    }
+  ],
+  "education": [
+    {
+      "school": "St. Francis Institute of Technology",
+      "degree": "Bachelor of Engineering — Computer Engineering",
+      "location": "Mumbai, India",
+      "dates": "Dec 2021 – May 2025"
+    }
+  ],
+  "extracurriculars": [
+    {
+      "org": "Computer Society of India (CSI)",
+      "role": "Public Relations (PR) Executive & Head",
+      "location": "Mumbai, India",
+      "dates": "2022 – 2024"
+    }
+  ]
+}

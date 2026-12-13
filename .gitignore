@@ -1,0 +1,13 @@
+# Binaries
+bin/
+*.exe
+
+# SSH host keys — NEVER commit private keys
+data/host_key
+data/host_key.pub
+
+# Local environment
+.env
+
+# Go
+vendor/
