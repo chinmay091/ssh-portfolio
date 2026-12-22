@@ -34,8 +34,8 @@ func (p *Profile) Validate() error {
 func (p *Profile) sanitize() {
 	s := Sanitize
 	p.Meta.SiteURL = s(p.Meta.SiteURL)
-	p.Meta.Version = s(p.Meta.Version)
-	p.Meta.Updated = s(p.Meta.Updated)
+	p.Meta.SSHHost = s(p.Meta.SSHHost)
+	p.Meta.SourceURL = s(p.Meta.SourceURL)
 
 	p.Person.Name = s(p.Person.Name)
 	p.Person.Role = s(p.Person.Role)
@@ -48,10 +48,6 @@ func (p *Profile) sanitize() {
 	p.Person.Contact.LinkedIn = s(p.Person.Contact.LinkedIn)
 	p.Person.Contact.GitHub = s(p.Person.Contact.GitHub)
 
-	for i := range p.Metrics {
-		p.Metrics[i].Value = s(p.Metrics[i].Value)
-		p.Metrics[i].Label = s(p.Metrics[i].Label)
-	}
 	for i := range p.Experience {
 		e := &p.Experience[i]
 		e.Company, e.Role, e.Location, e.Dates = s(e.Company), s(e.Role), s(e.Location), s(e.Dates)
@@ -80,13 +76,17 @@ func (p *Profile) sanitize() {
 			g.Items[j] = s(v)
 		}
 	}
+	for i := range p.Activities {
+		a := &p.Activities[i]
+		a.Org, a.Role, a.Dates = s(a.Org), s(a.Role), s(a.Dates)
+	}
+	for i := range p.Hobbies {
+		h := &p.Hobbies[i]
+		h.Name, h.URL = s(h.Name), s(h.URL)
+	}
 	for i := range p.Education {
 		e := &p.Education[i]
 		e.School, e.Degree, e.Location, e.Dates, e.CGPA =
 			s(e.School), s(e.Degree), s(e.Location), s(e.Dates), s(e.CGPA)
-	}
-	for i := range p.Activities {
-		a := &p.Activities[i]
-		a.Org, a.Role, a.Location, a.Dates = s(a.Org), s(a.Role), s(a.Location), s(a.Dates)
 	}
 }

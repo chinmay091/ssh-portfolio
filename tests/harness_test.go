@@ -1,6 +1,6 @@
 // Package tests contains SSH-level integration tests. They start a real
 // server on a loopback port and drive it with a real SSH client,
-// covering guest access, the interactive UI, and the security
+// covering guest access, the prompt, direct commands, and the security
 // restrictions (no shell, no subsystems, no forwarding, limits).
 package tests
 
@@ -50,6 +50,11 @@ func (s *safeBuf) String() string {
 // port using the repository's real profile data.
 func startServer(t *testing.T, maxSessions int) (string, func()) {
 	t.Helper()
+	return startServerOn(t, "127.0.0.1:0", maxSessions)
+}
+
+func startServerOn(t *testing.T, listen string, maxSessions int) (string, func()) {
+	t.Helper()
 	tmp := t.TempDir()
 	profilePath := filepath.Join(tmp, "profile.json")
 	data, err := os.ReadFile("../data/profile.json")
@@ -61,7 +66,7 @@ func startServer(t *testing.T, maxSessions int) (string, func()) {
 	}
 
 	srv, err := sshserver.Build(sshserver.Options{
-		Addr:          "127.0.0.1:0",
+		Addr:          listen,
 		HostKeyPath:   filepath.Join(tmp, "host_key"),
 		IdleTimeout:   5 * time.Minute,
 		MaxTimeout:    10 * time.Minute,

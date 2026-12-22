@@ -3,29 +3,25 @@ services:
     build:
       context: .
       dockerfile: deployments/Dockerfile
-    image: chinmay091/ssh-portfolio:latest
-    container_name: ssh-portfolio
     restart: unless-stopped
-    # Bind port 22 inside the container as a non-root user.
-    cap_add:
-      - NET_BIND_SERVICE
     ports:
-      # Host port : container port. Change the left side if 22 is taken
-      # (e.g. 2222:22 for a local test). The health endpoint is NOT exposed.
+      # Public port : container port. SSH_PORT comes from .env.
       - "${SSH_PORT:-22}:22"
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
-      # Inside the container the listener always uses 22.
+      # Fixed inside the container, whatever .env says.
       SSH_PORT: "22"
-      HEALTH_ADDR: "127.0.0.1:8081"
+      SSH_HOST_KEY: /app/keys/host_key
+      HEALTH_ADDR: 127.0.0.1:8081
     volumes:
-      # The host's data/ holds profile.json (fallback) and the persistent
-      # host key (generated on first boot). Back it up to rotate safely.
-      - ./data:/app/data
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+      # Edit data/profile.json on the host: new visitors see it right away.
+      - ./data:/app/data:ro
+      - host-key:/app/keys
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  host-key:

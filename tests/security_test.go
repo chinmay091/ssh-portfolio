@@ -1,7 +1,6 @@
 package tests
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"net"
@@ -17,32 +16,20 @@ import (
 	"github.com/chinmay091/ssh-portfolio/internal/sshserver"
 )
 
-// TestExecRejected verifies `ssh host <cmd>` cannot execute anything.
-func TestExecRejected(t *testing.T) {
+// TestNoShell verifies that `ssh host <cmd>` only knows portfolio commands.
+func TestNoShell(t *testing.T) {
 	addr, stop := startServer(t, 1)
 	defer stop()
 
-	cl := dial(t, addr, "evil")
-	defer cl.Close()
-	sess, err := cl.NewSession()
-	if err != nil {
-		t.Fatalf("new session: %v", err)
-	}
-	var errb bytes.Buffer
-	sess.Stderr = &errb
-	if err := sess.Start("id"); err != nil {
-		t.Fatalf("start exec: %v", err)
-	}
-	err = sess.Wait()
-	var exitErr *gossh.ExitError
-	if !errors.As(err, &exitErr) {
-		t.Fatalf("expected exit error, got %v", err)
-	}
-	if exitErr.Error() != "exit status 1" && !strings.Contains(exitErr.Error(), "status 1") {
-		t.Errorf("exit error = %q, want exit status 1", exitErr.Error())
-	}
-	if !strings.Contains(errb.String(), "command execution is not available") {
-		t.Errorf("unexpected stderr: %q", errb.String())
+	for _, cmd := range []string{"id", "sh -c id", "projects; id", "projects && id", "projects $(id)", "scp -t /tmp", "cat data/host_key"} {
+		out, errOut, err := output(t, addr, cmd)
+		var exitErr *gossh.ExitError
+		if !errors.As(err, &exitErr) || exitErr.ExitStatus() != 127 {
+			t.Errorf("%q: err = %v, want exit status 127", cmd, err)
+		}
+		if out != "" || !strings.Contains(errOut, "Try:") {
+			t.Errorf("%q: stdout %q, stderr %q", cmd, out, errOut)
+		}
 	}
 }
 

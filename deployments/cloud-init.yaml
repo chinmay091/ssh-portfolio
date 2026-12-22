@@ -1,0 +1,71 @@
+#cloud-config
+#
+# Turns a new Ubuntu server (24.04 or later) into the SSH portfolio, without
+# logging in. Paste this file into the "cloud-init script" or "user data" box
+# when creating the server. After a few minutes, `ssh <its IP address>` works.
+#
+# From then on it looks after itself:
+#   content   read from GitHub, a few minutes after data/profile.json changes
+#   program   new image fetched daily
+#   Ubuntu    security updates daily, with a reboot at 22:00 UTC when needed
+#
+# The server's own SSH moves to port 2200, which the cloud's firewall normally
+# keeps closed. Open it there only if you ever need to log in.
+
+package_update: true
+packages:
+  - podman
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-port.conf
+    content: |
+      Port 2200
+
+  - path: /etc/apt/apt.conf.d/60-reboot
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "22:00";
+
+  - path: /etc/containers/systemd/ssh-portfolio.container
+    content: |
+      [Unit]
+      Description=SSH portfolio
+      Wants=network-online.target
+      After=network-online.target
+      # Never stop retrying, e.g. while GitHub can't be reached.
+      StartLimitIntervalSec=0
+
+      [Container]
+      Image=ghcr.io/chinmay091/ssh-portfolio:latest
+      AutoUpdate=registry
+      Network=host
+      Environment=PROFILE_URL=https://raw.githubusercontent.com/chinmay091/ssh-portfolio/main/data/profile.json
+      Volume=ssh-portfolio-keys:/app/keys
+      ReadOnly=true
+      DropCapability=all
+      AddCapability=NET_BIND_SERVICE
+      NoNewPrivileges=true
+      HealthCmd=wget -T 5 -qO- http://127.0.0.1:8081/healthz
+      HealthInterval=1m
+      HealthOnFailure=kill
+
+      [Service]
+      Restart=always
+      RestartSec=10
+      TimeoutStartSec=300
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  # Free port 22. Ubuntu starts its SSH through a socket that can hold the port.
+  - systemctl disable --now ssh.socket
+  - systemctl enable ssh.service
+  - systemctl restart ssh.service
+  # Oracle's Ubuntu also has a firewall inside the server, which only allows 22.
+  - iptables -I INPUT -p tcp --dport 2200 -j ACCEPT
+  - if command -v netfilter-persistent; then netfilter-persistent save; fi
+  - systemctl daemon-reload
+  - systemctl start ssh-portfolio.service
+  - systemctl enable --now podman-auto-update.timer

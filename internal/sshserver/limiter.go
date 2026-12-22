@@ -28,3 +28,10 @@ func (l *limiter) done() {
 	l.n--
 	l.mu.Unlock()
 }
+
+// count reports how many slots are taken.
+func (l *limiter) count() int {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.n
+}

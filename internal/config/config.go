@@ -25,7 +25,7 @@ type Config struct {
 	ProfileTimeout time.Duration
 	// ProfileCacheTTL is how long a successful HTTP profile fetch is cached.
 	ProfileCacheTTL time.Duration
-	// MaxSessions caps concurrent interactive sessions.
+	// MaxSessions caps concurrent sessions.
 	MaxSessions int
 	// IdleTimeout closes connections with no SSH protocol activity.
 	IdleTimeout time.Duration
@@ -47,7 +47,7 @@ func Default() Config {
 		ProfileFile:       "data/profile.json",
 		ProfileTimeout:    10 * time.Second,
 		ProfileCacheTTL:   5 * time.Minute,
-		MaxSessions:       10,
+		MaxSessions:       50,
 		IdleTimeout:       15 * time.Minute,
 		MaxSessionTimeout: 2 * time.Hour,
 		HealthAddr:        "127.0.0.1:8081",

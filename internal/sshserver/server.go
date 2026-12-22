@@ -6,9 +6,9 @@
 //   - Guest access: no auth handlers are registered, so the server
 //     advertises noClientAuth. Any username is accepted; there is no
 //     password, key, or account.
-//   - No shell: the only session path is the portfolio UI. "exec"
-//     requests are detected via RawCommand and rejected; no shell or
-//     external process is ever spawned.
+//   - No shell: a session is either the portfolio prompt or a single
+//     portfolio command (`ssh host projects`). Both only look names up in
+//     a fixed table; no shell or external process is ever spawned.
 //   - No subsystems: sftp/scp/etc. requests fail because no subsystem
 //     handler is registered.
 //   - No forwarding: local/reverse port forwarding, agent forwarding and
@@ -19,11 +19,10 @@ package sshserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
-	"strings"
-	"sync"
 	"time"
 
 	"github.com/charmbracelet/ssh"
@@ -40,9 +39,6 @@ type Server struct {
 	log     *slog.Logger
 	wait    time.Duration // max time a session waits for profile data
 
-	mu       sync.Mutex
-	listener net.Listener
-	active   int
 }
 
 // Options configure the server.
@@ -75,10 +71,10 @@ func Build(opts Options) (*Server, error) {
 	}
 
 	wishSrv, err := wish.NewServer(
+		wish.WithAddress(opts.Addr),
 		wish.WithHostKeyPath(opts.HostKeyPath),
 		wish.WithIdleTimeout(opts.IdleTimeout),
 		wish.WithMaxTimeout(opts.MaxTimeout),
-		wish.WithBanner(banner()),
 		wish.WithMiddleware(
 			loggingMiddleware(opts.Logger),
 			s.sessionMiddleware(),
@@ -97,36 +93,21 @@ func (s *Server) Listen() (net.Addr, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.listener = ln
 	go func() {
-		if err := s.srv.Serve(ln); err != nil && !isClosed(err) {
+		if err := s.srv.Serve(ln); err != nil && !errors.Is(err, ssh.ErrServerClosed) {
 			s.log.Error("ssh: serve stopped", "error", err)
 		}
 	}()
 	return ln.Addr(), nil
 }
 
-// ActiveSessions reports the number of live interactive sessions.
-func (s *Server) ActiveSessions() int {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.active
-}
+// ActiveSessions reports the number of live sessions.
+func (s *Server) ActiveSessions() int { return s.limiter.count() }
 
 // Shutdown closes the listener, waits for in-flight handshakes and
 // disconnects remaining sessions.
 func (s *Server) Shutdown(ctx context.Context) error {
 	return s.srv.Shutdown(ctx)
-}
-
-func isClosed(err error) bool {
-	return err == nil || strings.Contains(err.Error(), "use of closed")
-}
-
-// banner is shown to the client right after connecting, before the UI.
-func banner() string {
-	return "Welcome to the interactive terminal portfolio.\n" +
-		"Explore with the arrow keys; press q to quit.\n"
 }
 
 // loggingMiddleware logs each connection (user + source, no secrets) and

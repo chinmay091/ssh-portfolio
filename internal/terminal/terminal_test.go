@@ -1,194 +1,212 @@
 package terminal
 
 import (
+	"bytes"
+	"io"
+	"os"
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/chinmay091/ssh-portfolio/internal/profile"
 )
 
-const testProfileJSON = `{
-  "meta": {"site_url": "https://example.dev/"},
-  "profile": {
-    "name": "Chinmay Shinde",
-    "role": "Backend Engineer | AI Engineer",
-    "summary": "Backend engineer working on LLM systems and high-throughput data platforms.",
-    "location": "Mumbai, India",
-    "availability": "Open to opportunities",
-    "resume": "resume/chinmay-shinde.pdf",
-    "contact": {
-      "email": "me@chinmay.dev",
-      "linkedin": "https://linkedin.com/in/chinmay-shinde",
-      "github": "https://github.com/chinmay091"
-    }
-  },
-  "metrics": [{"value": "4+", "label": "Years of experience"}],
-  "experience": [{
-    "company": "TCS", "role": "Backend Engineer",
-    "location": "Mumbai, India", "dates": "2024 - Present",
-    "points": ["Built Go APIs serving 1M requests/day"]
-  }],
-  "projects": [
-    {"slug": "a", "name": "LLM Gateway", "description": "Unified gateway for LLM APIs.",
-     "repo": "https://github.com/chinmay091/llm-gateway", "stack": ["Go"],
-     "metrics": ["42x faster"], "architecture": ["Stateless Go service"]},
-    {"slug": "b", "name": "Data Pipeline", "description": "Batch and streaming ETL.",
-     "repo": "https://github.com/chinmay091/pipeline", "stack": ["Python"]}
-  ],
-  "skills": [{"group": "Backend", "items": ["Go", "Node.js"]}],
-  "education": [{
-    "school": "Pune University", "degree": "B.E. Computer",
-    "location": "Pune, India", "dates": "2020 - 2024", "cgpa": "8.71"
-  }],
-  "extracurriculars": []
-}`
-
-func newTestModel(t *testing.T) *model {
+// realProfile is the data visitors get, so these tests also check its
+// content: that it parses, fits and has no gaps.
+func realProfile(t *testing.T) *profile.Profile {
 	t.Helper()
-	p, err := profile.Parse([]byte(testProfileJSON))
+	data, err := os.ReadFile("../../data/profile.json")
 	if err != nil {
-		t.Fatalf("parse test profile: %v", err)
+		t.Fatal(err)
 	}
-	return New(p, lipgloss.DefaultRenderer(), 100, 30).(*model)
+	p, err := profile.Parse(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
-// specialKeyTypes maps key names to bubbletea key types, as the real
-// input reader delivers them (no runes, typed key).
-var specialKeyTypes = map[string]tea.KeyType{
-	"up":     tea.KeyUp,
-	"down":   tea.KeyDown,
-	"left":   tea.KeyLeft,
-	"right":  tea.KeyRight,
-	"enter":  tea.KeyEnter,
-	"pgup":   tea.KeyPgUp,
-	"pgdown": tea.KeyPgDown,
+func run(t *testing.T, p *profile.Profile, line string, width int, color bool) string {
+	t.Helper()
+	var b bytes.Buffer
+	if err := Run(&b, p, line, width, color); err != nil {
+		t.Fatalf("%q: %v", line, err)
+	}
+	return b.String()
 }
 
-// press feeds a sequence of keys into the model, simulating how the real
-// input reader delivers them: printable characters as single-rune events,
-// special keys by their key type.
-func press(m *model, keys ...string) *model {
-	for _, k := range keys {
-		var msg tea.Msg
-		if typ, ok := specialKeyTypes[k]; ok {
-			msg = tea.KeyMsg{Type: typ}
-		} else {
-			msg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(k)}
+// everyLine lists every command line that produces a page.
+func everyLine(p *profile.Profile) []string {
+	lines := append([]string{""}, commandNames()...)
+	for _, name := range projectNames(p) {
+		lines = append(lines, "projects "+name)
+	}
+	return lines
+}
+
+func TestWelcomeFitsTheSmallestCommonTerminal(t *testing.T) {
+	out := run(t, realProfile(t), "", 80, false)
+	// One blank line and the prompt follow it.
+	if n := strings.Count(out, "\n") + 2; n > 24 {
+		t.Errorf("welcome needs %d rows, want at most 24:\n%s", n, out)
+	}
+}
+
+func TestPagesStayInsideTheWindow(t *testing.T) {
+	p := realProfile(t)
+	for _, width := range []int{40, 80, 200} {
+		for _, line := range everyLine(p) {
+			for _, row := range strings.Split(run(t, p, line, width, true), "\n") {
+				if ansi.StringWidth(row) > min(width, maxWidth) && !strings.Contains(row, "https://") {
+					t.Errorf("%q at width %d: too wide: %q", line, width, ansi.Strip(row))
+				}
+			}
 		}
-		_, _ = m.Update(msg)
-	}
-	return m
-}
-
-func TestMenuNavigation(t *testing.T) {
-	m := newTestModel(t)
-	if m.section != Home {
-		t.Fatalf("initial section = %v", m.section)
-	}
-	press(m, "down")
-	if m.cursor != 1 {
-		t.Errorf("cursor after down = %d", m.cursor)
-	}
-	press(m, "up", "up")
-	if m.cursor != len(sections)-1 { // wraps to last entry
-		t.Errorf("cursor after wrap = %d, want %d", m.cursor, len(sections)-1)
-	}
-	press(m, "enter")
-	if m.section != Contact { // last menu entry is Contact
-		t.Errorf("section after enter = %v", m.section)
-	}
-	press(m, "b")
-	if m.section != Home {
-		t.Errorf("section after b = %v", m.section)
 	}
 }
 
-func TestNumberShortcuts(t *testing.T) {
-	m := newTestModel(t)
-	press(m, "3")
-	if m.section != Projects {
-		t.Errorf("section after '3' = %v, want Projects", m.section)
-	}
-	press(m, "1")
-	if m.section != About {
-		t.Errorf("section after '1' = %v, want About", m.section)
-	}
-	press(m, "b", "8")
-	if !m.quit {
-		t.Error("expected quit after '8'")
+func TestPlainOutputHasNoEscapes(t *testing.T) {
+	p := realProfile(t)
+	for _, line := range everyLine(p) {
+		plain := run(t, p, line, 80, false)
+		if strings.Contains(plain, "\x1b") {
+			t.Errorf("%q: escape sequence in plain output", line)
+		}
+		if colored := run(t, p, line, 80, true); ansi.Strip(colored) != plain {
+			t.Errorf("%q: colored and plain text differ", line)
+		}
 	}
 }
 
-func TestQuitKey(t *testing.T) {
-	m := newTestModel(t)
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("q")})
-	if !m.quit {
-		t.Error("quit flag not set")
-	}
-	if cmd == nil {
-		t.Error("expected tea.Quit command")
-	}
-}
-
-func TestProjectsDrilldown(t *testing.T) {
-	m := newTestModel(t)
-	press(m, "3") // Projects
-	if m.projOpen {
-		t.Fatal("projOpen should start false")
-	}
-	press(m, "down")
-	if m.cursor != 1 {
-		t.Fatalf("project cursor = %d", m.cursor)
-	}
-	press(m, "enter")
-	if !m.projOpen {
-		t.Fatal("expected project detail to open")
-	}
-	if got := m.View(); !strings.Contains(got, "Data Pipeline") {
-		t.Error("detail view missing project name")
-	}
-	press(m, "b")
-	if m.projOpen {
-		t.Fatal("expected to return to project list")
+func TestPagesShowTheProfile(t *testing.T) {
+	p := realProfile(t)
+	for line, want := range map[string][]string{
+		"about":       {"St. Francis", "Computer Society of India", "Football, Gym, Trekking", p.Meta.SourceURL},
+		"projects":    projectNames(p),
+		"experience":  {"Prodyt", "Lorien Finance", "Prodigy Infotech"},
+		"skills":      {"PostgreSQL", "Go"},
+		"contact":     {p.Person.Contact.Email, p.Person.Contact.GitHub, p.Person.Contact.LinkedIn},
+		"resume":      {p.Person.Contact.Email, "Prodyt", "Viaggio", "PostgreSQL", "St. Francis", "Computer Society of India", "Trekking"},
+		"help":        commandNames(),
+		"projects vi": {"Viaggio", "482,645", "https://github.com/chinmay091/Viaggio"},
+	} {
+		out := run(t, p, line, 80, false)
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%q: missing %q", line, w)
+			}
+		}
 	}
 }
 
-func TestScrollClamp(t *testing.T) {
-	m := newTestModel(t)
-	press(m, "2") // Experience
-	for i := 0; i < 30; i++ {
-		press(m, "down")
+func TestHobbyLinks(t *testing.T) {
+	const url = "https://example.com/treks"
+	p := realProfile(t)
+	p.Hobbies = []profile.Hobby{{Name: "Gym"}, {Name: "Trekking", URL: url}}
+	out := run(t, p, "about", 80, false)
+	if !strings.Contains(out, "Gym, Trekking\nTrekking  "+url+"\n") {
+		t.Errorf("link not shown below the hobbies:\n%s", out)
 	}
-	if m.scroll > m.maxScroll() {
-		t.Errorf("scroll %d exceeds max scroll %d", m.scroll, m.maxScroll())
-	}
-	for i := 0; i < 40; i++ {
-		press(m, "up")
-	}
-	if m.scroll < 0 {
-		t.Error("scroll went negative")
+	p.Hobbies = nil
+	if strings.Contains(run(t, p, "about", 80, false), "Hobbies") {
+		t.Error("empty hobbies section shown")
 	}
 }
 
-// TestMultiRuneBurst verifies that a coalesced burst of characters (fast
-// typing or a paste, delivered as one multi-rune event) is processed one
-// character at a time. Regression test: "bbq" used to be ignored because
-// the handler compared the whole "bbq" string.
-func TestMultiRuneBurst(t *testing.T) {
-	m := newTestModel(t)
-	press(m, "3") // Projects list
-	_, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("bbq")})
-	if !m.quit {
-		t.Fatal("expected quit from coalesced 'bbq' burst")
+func TestInputIsForgiving(t *testing.T) {
+	p := realProfile(t)
+	for line, same := range map[string]string{
+		"PROJECTS":                    "projects",
+		"project":                     "projects",
+		"exp":                         "experience",
+		"ls":                          "help",
+		"  skills  ":                  "skills",
+		"viaggio":                     "projects viaggio",
+		"projects knowledge platform": "projects knowledge-platform",
+		"projects Cloud":              "projects cloudvault",
+	} {
+		if run(t, p, line, 80, false) != run(t, p, same, 80, false) {
+			t.Errorf("%q should give the same page as %q", line, same)
+		}
 	}
+}
 
-	// '1' then 'b' in one event: open About, then go back home.
-	m2 := newTestModel(t)
-	_, _ = m2.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("1b")})
-	if m2.section != Home {
-		t.Errorf("section after '1b' burst = %v, want Home", m2.section)
+func TestUnknownInputIsRefusedSafely(t *testing.T) {
+	p := realProfile(t)
+	for _, line := range []string{
+		"id", "ex", "projects nope", "projects; id", "projects $(id)", "../../etc/passwd",
+		"\x1b[2Jboo", "\x1b]0;title\x07", strings.Repeat("a", 100_000),
+	} {
+		var b bytes.Buffer
+		err := Run(&b, p, line, 80, true)
+		if err == nil {
+			t.Errorf("%.40q was accepted", line)
+			continue
+		}
+		if b.Len() > 0 || len(err.Error()) > 200 || strings.ContainsAny(err.Error(), "\x1b\x07") {
+			t.Errorf("%.40q: unsafe reply %.200q", line, err)
+		}
+	}
+}
+
+func TestComplete(t *testing.T) {
+	p := realProfile(t)
+	for in, want := range map[string]string{
+		"":              "",
+		"pro":           "projects",
+		"exp":           "expe", // experience or expenseease
+		"expe":          "expe",
+		"exper":         "experience",
+		"v":             "viaggio",
+		"projects v":    "projects viaggio",
+		"projects Know": "projects knowledge-platform",
+		"skills v":      "skills v",
+		"zzz":           "zzz",
+	} {
+		if got := complete(p, in); got != want {
+			t.Errorf("complete(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// typed runs a shell on fixed keyboard input and returns the screen output.
+func typed(t *testing.T, keys string) string {
+	t.Helper()
+	var out bytes.Buffer
+	sh := NewShell(struct {
+		io.Reader
+		io.Writer
+	}{strings.NewReader(keys), &out}, realProfile(t), 80, 24, false)
+	if err := sh.Run(); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+func TestShellKeys(t *testing.T) {
+	const bye, skillsPage, unknown = "Thanks for visiting", "Grafana", "unknown command"
+	for name, tc := range map[string]struct {
+		keys      string
+		want, not string
+	}{
+		"exit":                       {"exit\rskills\r", bye, skillsPage},
+		"q":                          {"q\rskills\r", bye, skillsPage},
+		"ctrl+d leaves":              {"\x04skills\r", bye, skillsPage},
+		"ctrl+c leaves when empty":   {"\x03skills\r", bye, skillsPage},
+		"ctrl+c cancels a line":      {"garbage\x03skills\r", skillsPage, unknown},
+		"tab completes":              {"ski\t\r", skillsPage, unknown},
+		"up arrow recalls":           {"skills\rclear\r\x1b[A\x1b[A\r", skillsPage, unknown},
+		"disconnect":                 {"", bye, unknown},
+		"unknown keeps the session":  {"nope\rskills\r", skillsPage, "panic"},
+		"empty lines are not errors": {"\r\r\r", bye, unknown},
+	} {
+		out := typed(t, tc.keys)
+		if !strings.Contains(out, tc.want) || strings.Contains(out, tc.not) {
+			t.Errorf("%s: got %q", name, out[max(0, len(out)-300):])
+		}
+	}
+	if n := strings.Count(typed(t, "skills\r\x1b[A\r"), skillsPage); n != 2 {
+		t.Errorf("up arrow + enter showed skills %d times, want 2", n)
 	}
 }

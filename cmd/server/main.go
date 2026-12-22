@@ -1,5 +1,5 @@
-// Command server runs the public SSH portfolio: an interactive,
-// read-only terminal application reachable with `ssh chinmay.dev`.
+// Command server runs the public SSH portfolio: a small, read-only set of
+// commands reachable with any SSH client.
 package main
 
 import (

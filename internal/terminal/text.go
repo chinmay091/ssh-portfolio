@@ -6,7 +6,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// wrapWord wraps a single paragraph to width columns. It breaks at
+// wrap wraps a single paragraph to width columns. It breaks at
 // spaces first; a word longer than the width is hard-broken. ANSI
 // sequences are preserved (measured with ansi.StringWidth) so styled
 // output wraps correctly. Empty input yields a single empty line.
@@ -62,12 +62,6 @@ func wrap(text string, width int) []string {
 	}
 	flush()
 	return lines
-}
-
-// visibleWidth is the display width of s in terminal cells (ANSI
-// escape sequences are not counted).
-func visibleWidth(s string) int {
-	return ansi.StringWidth(s)
 }
 
 // hardBreak splits s into chunks of at most width columns, breaking
