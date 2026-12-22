@@ -87,6 +87,37 @@ The server is open to everyone, so there is nothing behind it to reach:
 
 ## Deploy
 
+Every push to `main` is tested and published as `ghcr.io/chinmay091/ssh-portfolio:latest` by
+[CI](.github/workflows/ci.yml), and rebuilt weekly for security fixes. Two free ways to run it:
+
+| | Railway | Oracle Cloud |
+| --- | --- | --- |
+| Card needed at sign-up | No | Yes |
+| Address | `ssh -p <port> <host>` | `ssh <host>` |
+
+### Railway
+
+Create a service from the image above, and set:
+
+| Setting | Value |
+| --- | --- |
+| Region | The closest one, before adding the volume |
+| Volume | Mounted at `/app/keys`, so the host key survives updates |
+| TCP proxy | Port `2222`. Railway answers with the public host and port |
+| Source → Auto updates | Any time |
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `SSH_PORT` | `2222` | The port behind the TCP proxy |
+| `RAILWAY_RUN_UID` | `0` | Railway's volumes are only writable by root |
+| `PROFILE_URL` | `https://raw.githubusercontent.com/chinmay091/ssh-portfolio/main/data/profile.json` | Content follows `main` without a restart |
+| `PROFILE_REFRESH` | `4m` | On the free plan, a service that is quiet for 5 minutes is suspended and drops its next visitor |
+
+A new account starts with a 30-day trial. When it ends, the service stops once: choose the Free plan
+on Railway's Plans page and redeploy.
+
+### Oracle Cloud
+
 [`deployments/cloud-init.yaml`](deployments/cloud-init.yaml) turns a new Ubuntu server into the
 portfolio without logging in. It is written for Oracle Cloud's Always Free tier, but works with any
 provider that accepts cloud-init user data.
@@ -109,7 +140,7 @@ The server then needs no upkeep:
 | What | How it stays current |
 | --- | --- |
 | Content | Read from `data/profile.json` on the `main` branch, a few minutes after a push |
-| Program | [CI](.github/workflows/ci.yml) tests and publishes an image on every push, and rebuilds it weekly for security fixes. The server fetches new images daily |
+| Program | The server fetches new images daily |
 | Ubuntu | Daily security updates, with a reboot at 22:00 UTC when one is needed |
 | Failures | Restarted when it stops or no longer answers its health check |
 

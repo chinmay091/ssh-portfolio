@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"sync"
 	"time"
@@ -45,7 +46,29 @@ func (h *HTTPSource) Load(ctx context.Context) (*Profile, error) {
 		return p, nil
 	}
 	h.mu.Unlock()
+	return h.fetch(ctx)
+}
 
+// KeepFresh fetches the profile at every interval until ctx ends, so that
+// visitors don't wait for the upstream site. The regular traffic also stops
+// hosts that suspend quiet services from suspending this one.
+func (h *HTTPSource) KeepFresh(ctx context.Context, interval time.Duration, log *slog.Logger) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if _, err := h.fetch(ctx); err != nil && ctx.Err() == nil {
+				log.Warn("profile: background refresh failed", "error", err)
+			}
+		}
+	}
+}
+
+// fetch downloads the profile and caches it.
+func (h *HTTPSource) fetch(ctx context.Context) (*Profile, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, h.url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("profile: %w", err)

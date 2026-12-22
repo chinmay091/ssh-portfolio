@@ -25,6 +25,9 @@ type Config struct {
 	ProfileTimeout time.Duration
 	// ProfileCacheTTL is how long a successful HTTP profile fetch is cached.
 	ProfileCacheTTL time.Duration
+	// ProfileRefresh fetches ProfileURL in the background at this interval.
+	// 0 fetches only when a visitor connects.
+	ProfileRefresh time.Duration
 	// MaxSessions caps concurrent sessions.
 	MaxSessions int
 	// IdleTimeout closes connections with no SSH protocol activity.
@@ -84,6 +87,9 @@ func Load() (Config, error) {
 	if cfg.ProfileCacheTTL, err = dur("PROFILE_CACHE_TTL", cfg.ProfileCacheTTL); err != nil {
 		return cfg, err
 	}
+	if cfg.ProfileRefresh, err = dur("PROFILE_REFRESH", cfg.ProfileRefresh); err != nil {
+		return cfg, err
+	}
 	if cfg.IdleTimeout, err = dur("IDLE_TIMEOUT", cfg.IdleTimeout); err != nil {
 		return cfg, err
 	}
@@ -120,6 +126,9 @@ func (c Config) Validate() error {
 	}
 	if c.MaxSessions <= 0 {
 		return fmt.Errorf("MAX_SESSIONS: must be positive")
+	}
+	if c.ProfileRefresh < 0 {
+		return fmt.Errorf("PROFILE_REFRESH: must not be negative")
 	}
 	if c.ProfileURL != "" && (len(c.ProfileURL) < 8 || c.ProfileURL[:4] != "http") {
 		return fmt.Errorf("PROFILE_URL: must be an http(s) URL, got %q", c.ProfileURL)

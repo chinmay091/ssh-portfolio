@@ -2,11 +2,14 @@ package profile
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -172,6 +175,42 @@ func TestHTTPSourceFetchAndCache(t *testing.T) {
 	}
 	if calls != 1 {
 		t.Errorf("calls = %d, want 1 (cache)", calls)
+	}
+}
+
+func TestKeepFresh(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if calls.Add(1) == 1 { // one failure must not stop the refreshing
+			http.Error(w, "bad", http.StatusBadGateway)
+			return
+		}
+		_, _ = w.Write([]byte(sample))
+	}))
+	defer srv.Close()
+
+	src := NewHTTPSource(srv.URL, 5*time.Second, time.Minute)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		src.KeepFresh(ctx, 10*time.Millisecond, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	}()
+	for deadline := time.Now().Add(5 * time.Second); calls.Load() < 4 && time.Now().Before(deadline); {
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	<-done
+	n := calls.Load()
+	if n < 4 {
+		t.Fatalf("calls = %d, want at least 4", n)
+	}
+	// The refreshed copy is what visitors get.
+	if _, err := src.Load(context.Background()); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if calls.Load() != n {
+		t.Error("Load fetched again instead of using the refreshed copy")
 	}
 }
 

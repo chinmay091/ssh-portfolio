@@ -81,6 +81,9 @@ func run() error {
 	// Wait for a termination signal, then shut down gracefully.
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if httpSrc != nil && cfg.ProfileRefresh > 0 {
+		go httpSrc.KeepFresh(ctx, cfg.ProfileRefresh, logger)
+	}
 	<-ctx.Done()
 	logger.Info("shutdown: signal received, draining connections")
 
