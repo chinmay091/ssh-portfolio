@@ -1,0 +1,177 @@
+{
+  "meta": {
+    "site_url": "https://chinmay091.github.io",
+    "ssh_host": "",
+    "source_url": "https://github.com/chinmay091/ssh-portfolio"
+  },
+  "profile": {
+    "name": "CHINMAY SHINDE",
+    "role": "Backend Software Engineer",
+    "summary": "I build event-driven systems, data pipelines and RAG search in Python, Node.js and Go. I also measure them: every project here has a BENCHMARKS.md with the method behind its numbers.",
+    "location": "Mumbai, India",
+    "availability": "Open to work",
+    "resume": "",
+    "contact": {
+      "phone": "+91 00000 00000",
+      "email": "me@example.com",
+      "linkedin": "https://linkedin.com/in/example",
+      "github": "https://github.com/chinmay091"
+    }
+  },
+  "experience": [
+    {
+      "company": "Prodyt",
+      "role": "Software Development Engineer, Backend (Freelance)",
+      "location": "Remote, India",
+      "dates": "May 2026 – Aug 2026",
+      "points": [
+        "Built an event-driven workflow engine whose rule compiler evaluates conditions in under 100 ms, with idempotent execution, version-pinned sessions and intent-based interrupts.",
+        "Built a multi-tenant partner integration service that sends an estimated 10,000 webhook events a day. Designed its DynamoDB schemas and migrated their indexes (GSIs) with zero downtime.",
+        "Moved subscription billing out of the frontend into a DynamoDB-backed service, with Meta Wallet payment sequencing for credit-line billing."
+      ]
+    },
+    {
+      "company": "Lorien Finance",
+      "role": "Software Development Engineer I",
+      "location": "Mumbai, India",
+      "dates": "Jul 2025 – Nov 2025",
+      "points": [
+        "Cut lead processing from 24 hours to under 10 minutes with a Gemini and n8n pipeline that classifies intent in call transcripts and updates the CRM.",
+        "Built 12+ REST APIs for multi-stage approvals on PostgreSQL, with Sequelize transactions, request validation and indexes for the slow queries.",
+        "Automated the collection of university data from four countries (US, UK, Germany, Australia) with Puppeteer and Playwright."
+      ]
+    },
+    {
+      "company": "Prodigy Infotech",
+      "role": "Machine Learning Intern",
+      "location": "Mumbai, India",
+      "dates": "Jun 2024 – Jul 2024",
+      "points": [
+        "Built classification models of customer behavior, from data cleaning and feature engineering to documented evaluation notebooks."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "slug": "viaggio",
+      "name": "Viaggio",
+      "description": "Ingests places, weather and air quality, and answers: where should I go next, near here, right now?",
+      "repo": "https://github.com/chinmay091/Viaggio",
+      "stack": ["Python", "Django REST", "PostGIS", "Celery", "Redis", "Docker"],
+      "metrics": [
+        "Loads 482,645 OpenStreetMap places in 268 s. Running the same import again writes 0 rows.",
+        "Nearby search within 1 km of a dense area: p95 20 ms over HTTP with one user.",
+        "567 tests on a real PostGIS database, including overlapping runs, jobs that die halfway and rate-limited sources.",
+        "Compared H3 cells with the PostGIS GiST index and kept GiST: it executed faster in all 16 cases."
+      ],
+      "architecture": [
+        "OpenStreetMap, Open-Meteo → Celery workers → PostGIS → REST API",
+        "Places: one advisory lock per provider, one transaction per batch.",
+        "Weather and air quality: upserts that only touch rows that changed."
+      ]
+    },
+    {
+      "slug": "knowledge-platform",
+      "name": "Knowledge Platform",
+      "description": "RAG for teams: upload documents, ask questions, get answers that cite their source files.",
+      "repo": "https://github.com/chinmay091/AI-powered-knowledge-platform",
+      "stack": ["Python", "Django REST", "Qdrant", "PostgreSQL", "Celery", "Gemini"],
+      "metrics": [
+        "Hybrid retrieval over 65,898 chunks: p95 28 ms in-process, 68 ms over HTTP with one user.",
+        "Enforcing the chunk size limit raised vector recall@10 from 0.429 to 0.452 on BEIR FiQA.",
+        "A second model call checks that each answer is backed by its sources. If the check fails, the answer is marked as not verified."
+      ],
+      "architecture": [
+        "Ingest: MinIO → Celery (extract, chunk, embed) → Qdrant and Postgres",
+        "Query: vector and full-text search in parallel → rank fusion → Gemini → grounding check"
+      ]
+    },
+    {
+      "slug": "cloudvault",
+      "name": "CloudVault",
+      "description": "Multi-tenant file storage API that reads and searches what is inside documents. Files go straight to S3 or R2 through pre-signed URLs, never through the API server.",
+      "repo": "https://github.com/chinmay091/cloudvault",
+      "stack": ["TypeScript", "Express", "PostgreSQL", "Prisma", "BullMQ", "Cloudflare R2"],
+      "metrics": [
+        "p95 under 45 ms on list, metadata and URL endpoints with 20 concurrent users and 10,000 files (k6, one laptop).",
+        "Reads 9 file types. Each file is parsed in its own process with a memory limit and a 30-second time limit, so a broken file cannot take the worker down.",
+        "Every file query is limited to the calling key's organization, and actions are written to an audit log."
+      ],
+      "architecture": [
+        "Client → API (signed URL) → upload direct to R2 → confirm → BullMQ",
+        "Worker: check size and file type, SHA-256, then read metadata and text from PDF, Excel, CSV and images in a separate process.",
+        "Postgres full-text search covers names, tags and contents. Signed webhooks report when a file is processed or has failed."
+      ]
+    },
+    {
+      "slug": "symlinks",
+      "name": "Symlinks",
+      "description": "Windows daemon that watches folders and moves, copies, renames or compresses files by rule.",
+      "repo": "https://github.com/chinmay091/Symlinks",
+      "stack": ["Go", "SQLite", "WebSockets", "Windows Services"],
+      "metrics": [
+        "One 13 MB executable: daemon, Windows Service, HTTP API, SQLite audit log and web dashboard.",
+        "1.7 times as fast as a plain loop doing the same safety work, for 10,000 files on one drive.",
+        "Moves between drives are copied, verified with SHA-256, and only then deleted at the source."
+      ],
+      "architecture": [
+        "Folder watcher → match → transform → execute → notify",
+        "The stages are goroutines connected by channels. Rules reload without a restart, and a dry run shows what would move."
+      ]
+    },
+    {
+      "slug": "expenseease",
+      "name": "ExpenseEase",
+      "description": "Finance app that reads expenses from bank SMS, Gmail and receipt photos, and sets budgets from them.",
+      "repo": "https://github.com/chinmay091/ExpenseEaseV2",
+      "stack": ["Node.js", "Express", "PostgreSQL", "Redis", "BullMQ", "ONNX", "React Native"],
+      "metrics": [
+        "Replaced an LSTM budget model with a weighted average after tests showed it predicted 2,200 to 3,050 whatever the input.",
+        "SMS are classified by a DistilBERT model running in Node through ONNX, with rules as the fallback.",
+        "Receipt OCR, budgets and insights run in background workers, so the API answers right away."
+      ],
+      "architecture": [
+        "React Native app → Express API → PostgreSQL, with Redis as cache and queue",
+        "Budgets: weighted average of up to 12 months, plus a 5 to 20% buffer by how much each category varies."
+      ]
+    }
+  ],
+  "skills": [
+    { "group": "Languages", "items": ["Python", "JavaScript", "TypeScript", "Go", "SQL"] },
+    { "group": "Backend", "items": ["Node.js", "Express", "Django REST Framework", "REST APIs", "WebSockets", "Celery", "BullMQ"] },
+    { "group": "Data", "items": ["PostgreSQL", "PostGIS", "DynamoDB", "Redis", "SQLite", "Qdrant"] },
+    { "group": "Cloud", "items": ["AWS (Lambda, SQS, S3, API Gateway, Step Functions, CloudWatch)", "Docker", "GitHub Actions"] },
+    { "group": "AI", "items": ["RAG", "Gemini", "OpenAI APIs", "LangChain", "SentenceTransformers", "ONNX"] },
+    { "group": "Automation", "items": ["n8n", "Puppeteer", "Playwright"] },
+    { "group": "Measuring", "items": ["k6", "Prometheus", "Grafana"] }
+  ],
+  "education": [
+    {
+      "school": "St. Francis Institute of Technology, Mumbai",
+      "degree": "Bachelor of Engineering, Computer Engineering",
+      "dates": "Dec 2021 – May 2025"
+    },
+    {
+      "school": "Nirmala Memorial Foundation",
+      "degree": "Higher Secondary Certificate (HSC), 12th",
+      "dates": "2019 – 2021"
+    },
+    {
+      "school": "St. Francis D'Assisi High School",
+      "degree": "Secondary School Certificate (SSC), 10th",
+      "dates": "2007 – 2019"
+    }
+  ],
+  "extracurriculars": [
+    {
+      "org": "Computer Society of India (CSI)",
+      "role": "Public Relations (PR) Executive & Head",
+      "dates": "2022 – 2024"
+    }
+  ],
+  "hobbies": [
+    { "name": "Football", "url": "" },
+    { "name": "Gym", "url": "" },
+    { "name": "Trekking", "url": "" }
+  ]
+}

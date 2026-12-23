@@ -26,7 +26,7 @@
       "dates": "May 2026 – Aug 2026",
       "points": [
         "Built an event-driven workflow engine whose rule compiler evaluates conditions in under 100 ms, with idempotent execution, version-pinned sessions and intent-based interrupts.",
-        "Built a multi-tenant partner integration service sending 10,000+ webhook events a day. Designed its DynamoDB schemas and migrated their indexes (GSIs) with zero downtime.",
+        "Built a multi-tenant partner integration service that sends an estimated 10,000 webhook events a day. Designed its DynamoDB schemas and migrated their indexes (GSIs) with zero downtime.",
         "Moved subscription billing out of the frontend into a DynamoDB-backed service, with Meta Wallet payment sequencing for credit-line billing."
       ]
     },
@@ -60,7 +60,7 @@
       "stack": ["Python", "Django REST", "PostGIS", "Celery", "Redis", "Docker"],
       "metrics": [
         "Loads 482,645 OpenStreetMap places in 268 s. Running the same import again writes 0 rows.",
-        "Nearby search within 1 km of a dense area: p95 20 ms over HTTP.",
+        "Nearby search within 1 km of a dense area: p95 20 ms over HTTP with one user.",
         "567 tests on a real PostGIS database, including overlapping runs, jobs that die halfway and rate-limited sources.",
         "Compared H3 cells with the PostGIS GiST index and kept GiST: it executed faster in all 16 cases."
       ],
@@ -77,7 +77,7 @@
       "repo": "https://github.com/chinmay091/AI-powered-knowledge-platform",
       "stack": ["Python", "Django REST", "Qdrant", "PostgreSQL", "Celery", "Gemini"],
       "metrics": [
-        "Hybrid retrieval over 65,898 chunks: p50 21 ms, p95 28 ms in-process.",
+        "Hybrid retrieval over 65,898 chunks: p95 28 ms in-process, 68 ms over HTTP with one user.",
         "Enforcing the chunk size limit raised vector recall@10 from 0.429 to 0.452 on BEIR FiQA.",
         "A second model call checks that each answer is backed by its sources. If the check fails, the answer is marked as not verified."
       ],
@@ -89,18 +89,18 @@
     {
       "slug": "cloudvault",
       "name": "CloudVault",
-      "description": "Multi-tenant file storage API. Files go straight to S3 or R2 through pre-signed URLs, never through the API server.",
+      "description": "Multi-tenant file storage API that reads and searches what is inside documents. Files go straight to S3 or R2 through pre-signed URLs, never through the API server.",
       "repo": "https://github.com/chinmay091/cloudvault",
       "stack": ["TypeScript", "Express", "PostgreSQL", "Prisma", "BullMQ", "Cloudflare R2"],
       "metrics": [
-        "p95 under 40 ms on list, metadata and URL endpoints with 20 concurrent users and 10,000 files (k6, one laptop).",
-        "The worker hashes and checks 342 uploads a second at its production setting (64 KiB files).",
+        "p95 under 45 ms on list, metadata and URL endpoints with 20 concurrent users and 10,000 files (k6, one laptop).",
+        "Reads 9 file types. Each file is parsed in its own process with a memory limit and a 30-second time limit, so a broken file cannot take the worker down.",
         "Every file query is limited to the calling key's organization, and actions are written to an audit log."
       ],
       "architecture": [
         "Client → API (signed URL) → upload direct to R2 → confirm → BullMQ",
-        "Worker: stream the object, SHA-256, check the size, mark as processed.",
-        "Uploads that are never confirmed expire and their objects are deleted."
+        "Worker: check size and file type, SHA-256, then read metadata and text from PDF, Excel, CSV and images in a separate process.",
+        "Postgres full-text search covers names, tags and contents. Signed webhooks report when a file is processed or has failed."
       ]
     },
     {
@@ -150,6 +150,16 @@
       "school": "St. Francis Institute of Technology, Mumbai",
       "degree": "Bachelor of Engineering, Computer Engineering",
       "dates": "Dec 2021 – May 2025"
+    },
+    {
+      "school": "Nirmala Memorial Foundation",
+      "degree": "Higher Secondary Certificate (HSC), 12th",
+      "dates": "2019 – 2021"
+    },
+    {
+      "school": "St. Francis D'Assisi High School",
+      "degree": "Secondary School Certificate (SSC), 10th",
+      "dates": "2007 – 2019"
     }
   ],
   "extracurriculars": [

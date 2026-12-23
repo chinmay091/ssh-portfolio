@@ -108,6 +108,13 @@ func TestSanitizeKeepsNewlinesAndStripsControls(t *testing.T) {
 	}
 }
 
+func TestSlugsMatchWhatVisitorsType(t *testing.T) {
+	p := mustParse(t, `{"profile": {"name": "x"}, "projects": [{"slug": " My App "}]}`)
+	if got := p.Projects[0].Slug; got != "my-app" {
+		t.Errorf("slug = %q, want my-app", got)
+	}
+}
+
 func TestParseRejectsInvalidJSON(t *testing.T) {
 	if _, err := Parse([]byte("{nope")); err == nil {
 		t.Fatal("expected error for invalid JSON")

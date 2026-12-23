@@ -47,7 +47,8 @@ func (s *safeBuf) String() string {
 }
 
 // startServer builds and starts an SSH server on an ephemeral loopback
-// port using the repository's real profile data.
+// port using the fixed test profile, so that new content in
+// data/profile.json cannot break these tests.
 func startServer(t *testing.T, maxSessions int) (string, func()) {
 	t.Helper()
 	return startServerOn(t, "127.0.0.1:0", maxSessions)
@@ -57,7 +58,7 @@ func startServerOn(t *testing.T, listen string, maxSessions int) (string, func()
 	t.Helper()
 	tmp := t.TempDir()
 	profilePath := filepath.Join(tmp, "profile.json")
-	data, err := os.ReadFile("../data/profile.json")
+	data, err := os.ReadFile("../internal/profile/testdata/profile.json")
 	if err != nil {
 		t.Fatalf("reading profile: %v", err)
 	}

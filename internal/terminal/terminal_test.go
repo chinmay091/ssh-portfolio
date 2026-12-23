@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"bytes"
+	"fmt"
 	"io"
 	"os"
 	"strings"
@@ -12,11 +13,23 @@ import (
 	"github.com/chinmay091/ssh-portfolio/internal/profile"
 )
 
-// realProfile is the data visitors get, so these tests also check its
-// content: that it parses, fits and has no gaps.
+// realProfile is the data visitors get. The tests that use it check the
+// content: that it parses, fits and has no gaps. They name no job or project,
+// so adding one never means changing a test.
 func realProfile(t *testing.T) *profile.Profile {
 	t.Helper()
-	data, err := os.ReadFile("../../data/profile.json")
+	return load(t, "../../data/profile.json")
+}
+
+// sampleProfile is fixed, for the tests that check how the commands behave.
+func sampleProfile(t *testing.T) *profile.Profile {
+	t.Helper()
+	return load(t, "../profile/testdata/profile.json")
+}
+
+func load(t *testing.T, path string) *profile.Profile {
+	t.Helper()
+	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,8 +92,42 @@ func TestPlainOutputHasNoEscapes(t *testing.T) {
 	}
 }
 
-func TestPagesShowTheProfile(t *testing.T) {
+// TestProfileIsComplete says which entry of data/profile.json has a gap, and
+// that everything in it reaches the pages.
+func TestProfileIsComplete(t *testing.T) {
 	p := realProfile(t)
+	flat := func(s string) string { return strings.Join(strings.Fields(s), " ") }
+	shows := func(line, what, text string) {
+		t.Helper()
+		if strings.TrimSpace(text) == "" {
+			t.Errorf("data/profile.json: %s is empty", what)
+		} else if !strings.Contains(flat(run(t, p, line, 80, false)), flat(text)) {
+			t.Errorf("%q does not show %s: %q", line, what, text)
+		}
+	}
+	for i, e := range p.Experience {
+		shows("experience", fmt.Sprintf("the company of job %d", i+1), e.Company)
+		shows("experience", "the role at "+e.Company, e.Role)
+		shows("experience", "the dates at "+e.Company, e.Dates)
+	}
+	seen := map[string]bool{}
+	for i, pr := range p.Projects {
+		if pr.Slug == "" || seen[pr.Slug] {
+			t.Errorf("data/profile.json: project %d (%s) needs a slug that no other project has", i+1, pr.Name)
+			continue
+		}
+		seen[pr.Slug] = true
+		shows("projects "+pr.Slug, "the name of "+pr.Slug, pr.Name)
+		shows("projects "+pr.Slug, "the description of "+pr.Slug, pr.Description)
+	}
+	for i, e := range p.Education {
+		shows("about", fmt.Sprintf("the degree of education %d", i+1), e.Degree)
+		shows("about", "the school of "+e.Degree, e.School)
+	}
+}
+
+func TestPagesShowTheProfile(t *testing.T) {
+	p := sampleProfile(t)
 	for line, want := range map[string][]string{
 		"about":       {"St. Francis", "Computer Society of India", "Football, Gym, Trekking", p.Meta.SourceURL},
 		"projects":    projectNames(p),
@@ -102,7 +149,7 @@ func TestPagesShowTheProfile(t *testing.T) {
 
 func TestHobbyLinks(t *testing.T) {
 	const url = "https://example.com/treks"
-	p := realProfile(t)
+	p := sampleProfile(t)
 	p.Hobbies = []profile.Hobby{{Name: "Gym"}, {Name: "Trekking", URL: url}}
 	out := run(t, p, "about", 80, false)
 	if !strings.Contains(out, "Gym, Trekking\nTrekking  "+url+"\n") {
@@ -115,7 +162,7 @@ func TestHobbyLinks(t *testing.T) {
 }
 
 func TestInputIsForgiving(t *testing.T) {
-	p := realProfile(t)
+	p := sampleProfile(t)
 	for line, same := range map[string]string{
 		"PROJECTS":                    "projects",
 		"project":                     "projects",
@@ -133,7 +180,7 @@ func TestInputIsForgiving(t *testing.T) {
 }
 
 func TestUnknownInputIsRefusedSafely(t *testing.T) {
-	p := realProfile(t)
+	p := sampleProfile(t)
 	for _, line := range []string{
 		"id", "ex", "projects nope", "projects; id", "projects $(id)", "../../etc/passwd",
 		"\x1b[2Jboo", "\x1b]0;title\x07", strings.Repeat("a", 100_000),
@@ -151,7 +198,7 @@ func TestUnknownInputIsRefusedSafely(t *testing.T) {
 }
 
 func TestComplete(t *testing.T) {
-	p := realProfile(t)
+	p := sampleProfile(t)
 	for in, want := range map[string]string{
 		"":              "",
 		"pro":           "projects",
@@ -177,7 +224,7 @@ func typed(t *testing.T, keys string) string {
 	sh := NewShell(struct {
 		io.Reader
 		io.Writer
-	}{strings.NewReader(keys), &out}, realProfile(t), 80, 24, false)
+	}{strings.NewReader(keys), &out}, sampleProfile(t), 80, 24, false)
 	if err := sh.Run(); err != nil {
 		t.Fatal(err)
 	}

@@ -39,7 +39,7 @@ func TestPrompt(t *testing.T) {
 		{"", "visitor@chinmay:~$"},
 		{"projects\r", "expenseease"},
 		{"via\t\r", "482,645"},
-		{"contact\r", "chinmays0910@gmail.com"},
+		{"contact\r", "me@example.com"},
 		{"nope\r", "unknown command"},
 		{"exit\r", "Thanks for visiting"},
 	} {

@@ -42,8 +42,12 @@ go test ./...
 ## Change the content
 
 Everything visitors see is in [`data/profile.json`](data/profile.json). Edit it and save: the next
-visitor gets the new version, with no rebuild or restart. The tests load this file and check that
-every page fits an 80-column terminal, so run them after an edit.
+visitor gets the new version, with no rebuild or restart.
+
+To add a job or a project, copy the block of an existing one, paste it at the top of its list and
+change the words. No code or test needs to change. The tests check this file and name any entry that
+has a gap, a double `slug` or a line too wide for the terminal. The website reads the same file: its
+README says how to publish it there right away.
 
 | Field | Effect |
 | --- | --- |

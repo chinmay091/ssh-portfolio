@@ -59,6 +59,8 @@ func (p *Profile) sanitize() {
 		pr := &p.Projects[i]
 		pr.Slug, pr.Name, pr.Description, pr.Repo, pr.LiveURL =
 			s(pr.Slug), s(pr.Name), s(pr.Description), s(pr.Repo), s(pr.LiveURL)
+		// Visitors' input is compared in lower case, with - between words.
+		pr.Slug = strings.ToLower(strings.Join(strings.Fields(pr.Slug), "-"))
 		for j, v := range pr.Stack {
 			pr.Stack[j] = s(v)
 		}
